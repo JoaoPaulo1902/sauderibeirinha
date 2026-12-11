@@ -1,0 +1,24 @@
+# Arquivos auxiliares LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.blg
+*.bcf
+*.run.xml
+*.nav
+*.snm
+*.bbl
+/Artigo.pdf
+/build/
+/out/
+
+# Arquivos locais
+.vscode/
+.DS_Store
+Thumbs.db

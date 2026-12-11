@@ -1,0 +1,198 @@
+\documentclass[12pt]{article}
+
+\usepackage{sbc-template}
+\usepackage[brazil]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{float}
+\usepackage{array}
+\usepackage[round]{natbib}
+
+\sloppy
+
+\title{SaúdeRibeirinha: Um Aplicativo de Apoio à Saúde em\\
+Comunidades Rurais e Ribeirinhas de Bragança (PA)}
+
+\author{
+  Mateus Eduardo\inst{1}, Iury Luis\inst{1}, Alvaro Russelakis\inst{1},\\
+  Alisson Cesar\inst{1}, João Paulo\inst{1},\\
+  Fernando Lobato\inst{1}, Marcus Vinicius\inst{1}
+}
+
+\address{
+  Instituto Federal de Educação, Ciência e Tecnologia do Pará (IFPA) -- Campus Bragança\\
+  CEP 68.600-000 -- Bragança -- PA -- Brasil
+  \email{\{Mateusluz106, iuryluis94, mottaalvaro02,}\\
+  \email{cesararacatialisson, joaopaulosilvaferreira1206\}@gmail.com}
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{resumo}
+\textbf{Introdução:} As comunidades rurais e ribeirinhas da Amazônia, especialmente no município de Bragança, no nordeste do Pará, enfrentam severas barreiras geográficas, econômicas e de infraestrutura de telecomunicações que dificultam o acesso oportuno aos serviços básicos de saúde, agravando quadros clínicos de doenças endêmicas tratáveis. \textbf{Objetivo:} Este artigo apresenta a proposta e a arquitetura do SaúdeRibeirinha, um aplicativo móvel desenvolvido no modelo \textit{offline-first} para apoiar o autocuidado, o registro de sintomas, a consulta a orientações de primeiros socorros e a comunicação direta entre moradores ribeirinhos e Agentes Comunitários de Saúde (ACS). \textbf{Metodologia ou Etapas:} O desenvolvimento partiu do levantamento de requisitos funcionais e não funcionais alinhados ao baixo letramento digital e à intermitência de internet da região. O sistema foi estruturado em uma arquitetura de três camadas, utilizando o \textit{framework} Flutter para a interface móvel acessível, banco de dados local SQLite com criptografia para operação sem internet e uma API REST em Node.js acoplada ao PostgreSQL para sincronização automática assim que a conectividade é restabelecida. \textbf{Resultados Esperados:} Com a implantação e validação do protótipo junto às equipes de atenção básica de Bragança, espera-se ampliar o acesso à informação preventiva, reduzir o tempo de resposta dos ACS em situações de urgência e diminuir o agravamento de enfermidades locais, consolidando uma solução replicável para outros municípios amazônicos.
+\end{resumo}
+
+\section{Introdução}
+
+A realidade socioespacial das comunidades rurais e ribeirinhas do interior do Pará impõe desafios estruturais históricos à garantia dos direitos fundamentais previstos na Constituição Federal de 1988, sobretudo no que tange ao acesso universal e igualitário à saúde. O estado do Pará, segundo maior do Brasil em extensão territorial, possui uma geografia singular marcada por extensas bacias hidrográficas, florestas densas e grandes distâncias entre os núcleos urbanos e as localidades tradicionais. Em municípios como Bragança, localizado no nordeste paraense, dezenas de famílias residem às margens de rios, furos e igarapés ou em zonas rurais afastadas, onde o deslocamento até uma Unidade Básica de Saúde (UBS) depende frequentemente de embarcações de pequeno porte ou de trajetos precários por estradas de terra batida \citep{braganca2024}. Nesse contexto de isolamento geográfico, a escassez de postos de atendimento permanentes e de profissionais médicos compromete o acompanhamento contínuo da população \citep{garnelo2018}. Paralelamente, a expansão gradual da telefonia móvel e dos dispositivos \textit{smartphones} de baixo custo nessas regiões abre uma janela estratégica para o emprego da tecnologia como instrumento mediador do cuidado em saúde \citep{stephani2016}. Essa perspectiva é corroborada tanto pela Estratégia de Saúde Digital para o Brasil \citep{brasil2020} quanto pela Organização Mundial da Saúde (OMS), cuja Estratégia Global de Saúde Digital 2020--2025 recomenda expressamente a adoção de soluções móveis para fortalecer a atenção primária em populações vulneráveis e de difícil acesso \citep{who2020}.
+
+O problema específico enfrentado pelos moradores das comunidades ribeirinhas de Bragança manifesta-se de forma crítica diante de intercorrências agudas ou sintomas iniciais de enfermidades prevalentes na região amazônica. Quando um morador apresenta febre alta persistente, dores intensas, sinais sugestivos de malária ou dengue, ou necessita de orientação imediata para lidar com infecções cutâneas e acidentes domésticos em crianças e idosos, a ausência de suporte informativo acessível atrasa a tomada de decisão. Estudos recentes apontam que doenças endêmicas perfeitamente tratáveis na atenção primária evoluem com frequência para quadros clínicos graves ou internações evitáveis justamente pela demora no reconhecimento dos sinais de alerta e na busca por atendimento oportuno \citep{ieps2025}. Além disso, levantamentos sobre a oferta de saúde digital indicam que a maioria dos aplicativos comerciais disponíveis não contempla as especificidades linguísticas, culturais e de baixa conectividade das populações tradicionais da Amazônia, tornando-se inviáveis na prática cotidiana \citep{kruse2019}. Soma-se a isso o fato de que apenas uma parcela minoritária das equipes da Atenção Básica brasileira dispõe de acesso estável à internet durante as visitas domiciliares \citep{mello2024}, evidenciando que a falta de conectividade afeta simultaneamente os moradores e os próprios Agentes Comunitários de Saúde (ACS).
+
+Diante desse cenário, diversas iniciativas nacionais e internacionais têm explorado o potencial das tecnologias de saúde móvel (\textit{mHealth}) para mitigar desigualdades assistenciais em territórios remotos. Em âmbito governamental no Brasil, destaca-se o programa ACS Digital, promovido pelo Ministério da Saúde para informatizar a coleta de dados e o acompanhamento familiar realizados pelos agentes comunitários por meio de dispositivos móveis \citep{santos2023}. No panorama científico internacional, revisões sistemáticas demonstram que intervenções baseadas em \textit{mHealth} geram impactos positivos na vigilância epidemiológica, na adesão terapêutica e na comunicação entre pacientes e equipes de saúde em regiões de baixa renda \citep{hoque2020}. No recorte amazônico, o projeto SUS na Floresta, desenvolvido pela Fundação Amazônia Sustentável (FAS), comprovou a viabilidade operacional de integrar atendimentos presenciais e teleconsultas em comunidades ribeirinhas isoladas \citep{fas2025}. Mais próximo da realidade paraense, o aplicativo AvaliaSênior, criado por pesquisadores em Abaetetuba (PA), demonstrou que é tecnicamente possível desenvolver ferramentas clínicas operantes sem dependência contínua de internet \citep{diario2025}. Contudo, essas soluções voltam-se majoritariamente à gestão institucional ou ao uso exclusivo por profissionais, persistindo uma lacuna de ferramentas centradas na autonomia do próprio morador ribeirinho de Bragança.
+
+Para preencher essa lacuna, este trabalho propõe o \textbf{SaúdeRibeirinha}, um aplicativo móvel concebido no Instituto Federal de Educação, Ciência e Tecnologia do Pará (IFPA) -- Campus Bragança e direcionado às demandas reais das comunidades rurais e ribeirinhas do município. A solução permite que os próprios moradores registrem sintomas de forma intuitiva, consultem protocolos simplificados de primeiros socorros, acessem guias preventivos sobre doenças endêmicas locais e acionem rapidamente o Agente Comunitário de Saúde responsável por sua microárea. O grande diferencial arquitetural do sistema reside na sua abordagem \textit{offline-first}, sustentada por armazenamento local criptografado e sincronização automática em segundo plano sempre que o dispositivo encontra sinal de rede. Desenvolvido com interface adaptada ao baixo letramento digital, com ícones de alto contraste e linguagem regional acessível, o SaúdeRibeirinha busca fortalecer o vínculo entre a comunidade e a atenção básica. O objetivo deste artigo é apresentar detalhadamente a concepção do sistema, abrangendo o levantamento de requisitos, a arquitetura em três camadas, o fluxo de interação e os resultados esperados com sua implantação.
+
+\section{Trabalhos Relacionados}
+
+A aplicação de tecnologias móveis para ampliar a cobertura e a resolutividade da atenção primária em territórios vulneráveis constitui um campo consolidado na literatura de informática em saúde. Estudos globais conduzidos pela Organização Mundial da Saúde \citep{who2020} e revisões sistemáticas sobre intervenções \textit{mHealth} em países em desenvolvimento \citep{hoque2020, kruse2019} apontam que ferramentas digitais bem adaptadas ao contexto local melhoram a comunicação entre pacientes e profissionais, mas frequentemente fracassam quando ignoram limitações de infraestrutura elétrica, custo de pacotes de dados e barreiras de usabilidade. A seguir, são analisados três trabalhos diretamente relacionados ao escopo desta pesquisa, destacando suas contribuições e os diferenciais do SaúdeRibeirinha.
+
+O primeiro trabalho relevante é o sistema \textbf{ACS Digital} (integrado à estratégia e-SUS Atenção Primária do Ministério da Saúde), analisado por \citet{santos2023} e \citet{mello2024}. Trata-se de uma plataforma móvel institucional voltada aos Agentes Comunitários de Saúde do Sistema Único de Saúde (SUS) para substituir formulários em papel, agilizar o cadastro domiciliar e consolidar indicadores epidemiológicos diretamente nos prontuários eletrônicos. Embora a iniciativa tenha modernizado significativamente a gestão da atenção básica em centros urbanos e periurbanos, os estudos evidenciam entraves críticos nas zonas rurais e amazônicas, tais como a necessidade de conectividade periódica para validação de dados, a complexidade das interfaces voltadas estritamente ao registro burocrático e a ausência de um canal direto de autoatendimento para o cidadão. Em contrapartida, o SaúdeRibeirinha diferencia-se por colocar o morador ribeirinho como usuário ativo da ferramenta, oferecendo orientações imediatas de primeiros socorros e operando integralmente em modo \textit{offline-first} sem depender de infraestrutura governamental prévia para o funcionamento básico no dispositivo.
+
+O segundo trabalho de destaque é o projeto \textbf{SUS na Floresta}, conduzido pela Fundação Amazônia Sustentável (FAS) em parceria com o BNDES e secretarias municipais de saúde no interior do Amazonas \citep{fas2025}. A iniciativa consiste na implantação de polos físicos de telessaúde em comunidades ribeirinhas isoladas, equipados com antenas de internet via satélite, energia solar e kits médicos básicos, permitindo que técnicos de enfermagem locais conectem pacientes a médicos especialistas situados em grandes centros urbanos. Os resultados do projeto comprovaram que a mediação tecnológica reduz drasticamente a necessidade de deslocamentos fluviais de longa distância para triagens e consultas de baixa complexidade. Todavia, o modelo do SUS na Floresta exige alto investimento financeiro em infraestrutura fixa e pontos de conexão centralizados na comunidade. O SaúdeRibeirinha distingue-se dessa abordagem por ser uma solução de software distribuída, de baixíssimo custo e instalada diretamente nos celulares pessoais dos moradores e dos ACS, garantindo portabilidade e acesso à informação mesmo dentro das residências mais distantes dos polos comunitários.
+
+O terceiro trabalho relacionado é o aplicativo \textbf{AvaliaSênior}, desenvolvido por acadêmicos e docentes da Afya Faculdade de Ciências Médicas de Abaetetuba, no Pará \citep{diario2025}. Voltado especificamente para o contexto amazônico paraense, o AvaliaSênior consiste em uma ferramenta móvel capaz de operar sem acesso à internet para auxiliar profissionais e estudantes da área da saúde na realização de avaliações multidimensionais de idosos em comunidades ribeirinhas, registrando indicadores clínicos e funcionais durante expedições de atendimento. O projeto valida a pertinência técnica do armazenamento local em dispositivos móveis para superar o apagão digital do interior do Pará. No entanto, enquanto o AvaliaSênior é uma ferramenta especializada de apoio diagnóstico destinada exclusivamente ao uso técnico por profissionais de saúde durante visitas pontuais, o SaúdeRibeirinha apresenta uma proposta mais ampla e contínua: trata-se de um sistema híbrido que empodera o morador leigo no dia a dia — por meio de triagem simplificada de sintomas e educação preventiva — ao mesmo tempo em que integra essas informações ao fluxo de trabalho cotidiano do ACS local.
+
+\section{Metodologia}
+
+A metodologia adotada para o desenvolvimento do SaúdeRibeirinha baseou-se em uma abordagem exploratória e aplicada, fundamentada nos princípios da Engenharia de Software voltada para contextos de restrição de infraestrutura. Inicialmente, realizou-se um levantamento bibliográfico e documental sobre o perfil epidemiológico de Bragança (PA) e as limitações de conectividade móvel na região nordeste paraense. A partir desse diagnóstico, foram definidos os requisitos do sistema, a modelagem do fluxo de navegação e a arquitetura de software em três camadas.
+
+\subsection{Requisitos do Sistema}
+
+Os requisitos do SaúdeRibeirinha foram especificados de modo a equilibrar simplicidade operacional para usuários com baixo letramento digital e robustez técnica para lidar com a ausência prolongada de conexão com a internet.
+
+\textbf{Requisitos Funcionais (RF):}
+\begin{itemize}
+  \item \textbf{RF01 -- Registro e Triagem de Sintomas:} O sistema deve permitir que o morador selecione sintomas comuns (como febre, cefaleia, tosse, dores abdominais ou lesões cutâneas) por meio de ícones ilustrativos, exibindo imediatamente orientações preliminares de primeiros socorros e sinais de alerta.
+  \item \textbf{RF02 -- Comunicação Direta com ACS:} O aplicativo deve disponibilizar um canal de contato com o Agente Comunitário de Saúde vinculado à comunidade do usuário, permitindo o envio de mensagens de texto, solicitação de videochamada (quando online) ou disparo de alerta prioritário de urgência.
+  \item \textbf{RF03 -- Repositório de Dicas e Prevenção:} O sistema deve fornecer cartilhas digitais ilustradas sobre prevenção e manejo inicial de doenças endêmicas locais (malária, dengue, leishmaniose e infecções de pele), além de calendários de campanhas de vacinação.
+  \item \textbf{RF04 -- Mapa Comunitário Georreferenciado:} O aplicativo deve exibir um mapa local em cache contendo a localização das Unidades Básicas de Saúde, pontos de apoio fluvial e áreas de atuação dos ACS mais próximos a partir das coordenadas GPS do aparelho.
+  \item \textbf{RF05 -- Operação Offline com Sincronização Automática:} Todas as funcionalidades de registro de sintomas, consulta a orientações e visualização de mapas armazenados devem operar integralmente sem internet, enfileirando os registros localmente para envio automático ao servidor assim que houver conectividade.
+\end{itemize}
+
+\textbf{Requisitos Não Funcionais (RNF):}
+\begin{itemize}
+  \item \textbf{RNF01 -- Usabilidade e Linguagem Acessível:} A interface deve empregar ícones de grandes dimensões, textos curtos em linguagem regional clara e navegação rasa (máximo de dois toques para funções críticas), atendendo usuários com baixo letramento digital.
+  \item \textbf{RNF02 -- Desempenho e Persistência Local:} O armazenamento local em banco de dados SQLite deve garantir tempo de resposta inferior a um segundo nas consultas offline, sem comprometer a memória de aparelhos básicos.
+  \item \textbf{RNF03 -- Compatibilidade de Hardware:} O aplicativo deve ser compatível com dispositivos móveis Android a partir da versão 8.0 (Oreo), abrangendo a maior parte dos aparelhos utilizados na região.
+  \item \textbf{RNF04 -- Segurança e Privacidade (LGPD):} Os dados pessoais e registros clínicos sensíveis armazenados no dispositivo e trafegados na rede devem ser protegidos por criptografia local e protocolo HTTPS.
+  \item \textbf{RNF05 -- Acessibilidade Visual:} O sistema deve oferecer ajuste dinâmico do tamanho das fontes e esquema de cores com alto contraste para auxiliar idosos e pessoas com baixa visão.
+\end{itemize}
+
+A Figura~\ref{fig:fluxo} apresenta o diagrama de fluxo operacional do SaúdeRibeirinha, detalhando a lógica de decisão desde a inicialização do aplicativo até a conclusão do atendimento ou acionamento de urgência.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.65\textwidth]{Figuras/SaudeRibeirinha_Fluxo.pdf}
+\caption{Diagrama de fluxo operacional do SaúdeRibeirinha.}
+\label{fig:fluxo}
+\end{figure}
+
+Conforme ilustrado na Figura~\ref{fig:fluxo}, ao abrir o aplicativo, o sistema verifica automaticamente o estado da conexão de rede do dispositivo. Caso esteja \textit{offline}, o fluxo direciona o usuário imediatamente para o modo local operado via SQLite sem exibir mensagens de erro impeditivas; caso esteja \textit{online}, o aplicativo executa em segundo plano a sincronização de dados pendentes com o servidor antes de carregar o Menu Principal. A partir do menu, o usuário pode navegar entre quatro fluxos principais: (i) registrar sintomas e receber orientações de primeiros socorros, etapa que inclui uma verificação de gravidade capaz de acionar um alerta de urgência ao ACS; (ii) contatar diretamente o agente de saúde por mensagem ou vídeo; (iii) consultar dicas de saúde armazenadas localmente; ou (iv) visualizar o mapa comunitário georreferenciado.
+
+\subsection{Descrição da Proposta}
+
+O SaúdeRibeirinha foi projetado como um ecossistema digital de baixo custo voltado à realidade das comunidades ribeirinhas de Bragança. Para viabilizar a execução fluida em dispositivos móveis de entrada e garantir manutenção simplificada pela equipe de desenvolvimento do IFPA, o aplicativo cliente foi desenvolvido utilizando o \textit{framework} \textbf{Flutter} (linguagem Dart), que compila diretamente para código nativo Android. No lado do servidor, adotou-se uma arquitetura \textit{backend} leve construída em \textbf{Node.js} com exposição de uma API RESTful, projetada para operar em servidores de baixo custo computacional. A Figura~\ref{fig:arquitetura} ilustra a organização estrutural do sistema dividida em três camadas independentes.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{Figuras/arquitetura_saude_ribeirinha.pdf}
+\caption{Arquitetura em três camadas do SaúdeRibeirinha.}
+\label{fig:arquitetura}
+\end{figure}
+
+De acordo com a Figura~\ref{fig:arquitetura}, a arquitetura do SaúdeRibeirinha organiza-se da seguinte forma: (1) \textbf{Camada de Apresentação}, implementada em Flutter para Android 8.0 ou superior, que reúne as cinco telas de interação direta com o cidadão; (2) \textbf{Camada de Lógica de Negócio}, desenvolvida em Node.js, responsável pelo motor de regras de triagem de sintomas, gestão de vínculo entre moradores e ACS, disparo de notificações e controle de filas do mecanismo de sincronização automática; e (3) \textbf{Camada de Dados}, que implementa a estratégia de persistência dupla, combinando o banco relacional embarcado \textbf{SQLite} no dispositivo móvel (para leitura e escrita instantânea sem internet) com o sistema gerenciador de banco de dados \textbf{PostgreSQL} no servidor central, garantindo a integridade e a consolidação histórica das informações epidemiológicas da região.
+
+A experiência de uso do morador foi estruturada em cinco interfaces gráficas principais, concebidas com foco na clareza visual e na redução da carga cognitiva, conforme apresentado na Figura~\ref{fig:telas}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{Figuras/telas_saude.pdf}
+\caption{Telas do SaúdeRibeirinha.}
+\label{fig:telas}
+\end{figure}
+
+Conforme demonstrado na Figura~\ref{fig:telas}, a navegação do aplicativo compreende: (1) a \textbf{Tela de Início}, que exibe um indicador visual explícito informando se o aparelho está operando em modo offline e apresenta quatro botões amplos codificado\textbf{Tela de Início}, que exibe um indicador visual explícito informando se o aparelho está operando em modo offline e apresenta quatro botões amplos codificadopor cores; (2) a \textbf{Tela de Sintomas}, na qual o usuário seleciona caixas de marcação associadas a ícones intuitivos (febre, tosse, dor, tontura) para acessar orientações imediatas; (3) a \textbf{Tela de Contato ACS}, que identifica o agente responsável pela área (nome, distrito e distância estimada) e oferece botões diretos para mensagem, videochamada ou acionamento de urgência em destaque vermelho; (4) a \textbf{Tela de Dicas de Saúde}, organizada em cartões temáticos sobre campanhas de vacinação, dengue, malária e uso correto de medicação; e (5) a \textbf{Tela de Mapa}, que exibe de forma esquemática o curso do rio, a posição geográfica do usuário e a localização do posto de saúde mais próximo. Para assegurar a efetividade prática da proposta, prevê-se a articulação institucional com a Secretaria Municipal de Saúde de Bragança para validação de campo junto aos ACS e moradores ribeirinhos.
+
+\section{Resultados Esperados}
+
+Com o desenvolvimento completo e a implantação piloto do SaúdeRibeirinha nas comunidades rurais e ribeirinhas de Bragança, espera-se promover uma transformação significativa na forma como os moradores acessam informações básicas de saúde e interagem com as equipes da Atenção Primária. A disponibilidade permanente de protocolos de primeiros socorros e guias sobre doenças endêmicas diretamente no celular, independentemente de sinal de internet, deverá aumentar a autonomia das famílias na identificação precoce de sinais de gravidade em quadros de malária, dengue e infecções cutâneas, reduzindo o agravamento clínico decorrente da desinformação.
+
+Além do impacto direto na prevenção, espera-se que a funcionalidade de registro estruturado de sintomas e o mecanismo de sincronização automática otimizem o trabalho cotidiano dos Agentes Comunitários de Saúde. Ao receberem notificações organizadas por nível de prioridade assim que a conectividade é restabelecida ou por meio de pontos de apoio comunitários, os ACS poderão planejar suas visitas domiciliares e deslocamentos fluviais de maneira mais eficiente, encurtando o tempo de resposta em situações de urgência. A Tabela~\ref{tab:resultados} apresenta as perspectivas de resultados esperados após seis meses de operação piloto em uma comunidade ribeirinha de referência.
+
+\begin{table}[H]
+\centering
+\caption{Perspectivas de resultados esperados com a implantação piloto do SaúdeRibeirinha.}
+\label{tab:resultados}
+\small
+\begin{tabular}{|p{4.3cm}|p{4.3cm}|p{4.5cm}|}
+\hline
+\textbf{Indicador Avaliado} & \textbf{Cenário Atual} & \textbf{Perspectiva com o App} \\
+\hline
+Acesso a primeiros socorros & Depende de ir até a UBS & 100\% disponível \textit{offline} \\
+\hline
+Tempo de contato com ACS & De 4 a 24 horas (barco/estrada) & Redução estimada de até 60\% \\
+\hline
+Registro prévio de sintomas & Inexistente ou apenas verbal & 80\% com histórico registrado \\
+\hline
+Sincronização de dados & Não aplicável (uso de papel) & Superior a 95\% ao reconectar \\
+\hline
+Usabilidade (escala SUS) & Não avaliado & Nota acima de 75 pontos \\
+\hline
+\end{tabular}
+\end{table}
+
+Conforme evidenciado na Tabela~\ref{tab:resultados}, os resultados projetados demonstram ganhos expressivos tanto na dimensão assistencial quanto na eficiência operacional do sistema. Destaca-se especialmente a redução estimada de até 60\% no tempo necessário para estabelecer o primeiro contato informativo com o Agente Comunitário de Saúde, fator determinante em localidades onde o transporte depende do regime das marés ou da disponibilidade de embarcações. Ademais, projeta-se uma taxa de sincronização superior a 95\% dos registros armazenados localmente no SQLite, assegurando que nenhuma informação clínica relevante seja perdida durante os períodos de isolamento digital, enquanto o índice de usabilidade superior a 75 pontos na escala \textit{System Usability Scale} (SUS) validará a adequação da interface ao público com baixo letramento digital.
+
+\section{Considerações Finais}
+
+Este artigo apresentou a concepção, o levantamento de requisitos, a arquitetura técnica e as perspectivas de impacto do SaúdeRibeirinha, um aplicativo móvel desenvolvido no IFPA -- Campus Bragança com o propósito de mitigar as barreiras de acesso à saúde enfrentadas pelas populações rurais e ribeirinhas do nordeste paraense. Ao longo do trabalho, demonstrou-se que a exclusão digital e as dificuldades geográficas da região amazônica exigem soluções tecnológicas concebidas especificamente para a realidade local, superando as limitações de aplicativos comerciais que pressupõem conectividade ininterrupta e elevado letramento digital.
+
+Como resultado desta etapa do projeto, consolidou-se a especificação completa dos requisitos funcionais e não funcionais, a modelagem do fluxo operacional, o desenho da arquitetura em três camadas (Flutter, SQLite, Node.js e PostgreSQL) e a prototipação das cinco telas principais do sistema. O diferencial da proposta reside na combinação entre a arquitetura \textit{offline-first} de baixo custo e o foco na autonomia do morador ribeirinho integrada ao trabalho dos Agentes Comunitários de Saúde. Como trabalhos futuros, planeja-se finalizar a implementação das rotinas de sincronização criptografada, firmar parceria técnica com a Secretaria Municipal de Saúde de Bragança e conduzir testes de usabilidade em campo com moradores e profissionais de comunidades ribeirinhas reais, visando avaliar o impacto clínico e social da ferramenta e possibilitar sua replicação para outros municípios da Amazônia.
+
+\newpage
+\begin{thebibliography}{99}
+\setlength{\itemsep}{6pt}
+
+\bibitem[Bragança(2024)]{braganca2024}
+BRAGANÇA. Secretaria Municipal de Saúde. \textit{Plano Municipal de Saúde de Bragança: Diagnóstico Situacional e Atenção Básica}. Bragança, PA: SEMUSB, 2024.
+
+\bibitem[Brasil(2020)]{brasil2020}
+BRASIL. Ministério da Saúde. \textit{Estratégia de Saúde Digital para o Brasil 2020--2028}. Brasília, DF: Ministério da Saúde, 2020.
+
+\bibitem[Diário do Pará(2025)]{diario2025}
+DIÁRIO DO PARÁ. Acadêmicos criam app para auxiliar idosos na Amazônia. 2025. Disponível em: \url{https://diariodopara.com.br/para/academicos-criam-app-para-auxiliar-idosos-na-amazonia/}. Acesso em: 07 mai. 2026.
+
+\bibitem[FAS(2025)]{fas2025}
+FUNDAÇÃO AMAZÔNIA SUSTENTÁVEL. \textit{SUS na floresta: fortalecendo a atenção primária à saúde em comunidades ribeirinhas}. 2025. Disponível em: \url{https://fas-amazonia.org/sus-na-floresta/}. Acesso em: 07 mai. 2026.
+
+\bibitem[Garnelo et al.(2018)]{garnelo2018}
+GARNELO, L. et al. Acesso e cobertura da Atenção Primária à Saúde para populações rurais e urbanas na região norte do Brasil. \textit{Saúde em Debate}, v. 42, n. spe1, p. 81--99, 2018.
+
+\bibitem[Hoque et al.(2020)]{hoque2020}
+HOQUE, M. R. et al. Mobile health interventions in developing countries: A systematic review. \textit{Health Informatics Journal}, v. 26, n. 4, p. 2792--2810, 2020.
+
+\bibitem[IEPS(2025)]{ieps2025}
+INSTITUTO DE ESTUDOS PARA POLÍTICAS DE SAÚDE. \textit{Quando a saúde chega pelo celular: lições do baixo Amazonas para o Brasil}. 2025. Disponível em: \url{https://ieps.org.br/}. Acesso em: 07 mai. 2026.
+
+\bibitem[Kruse et al.(2019)]{kruse2019}
+KRUSE, C. et al. Barriers to the use of mobile health in improving health outcomes in developing countries: Systematic review. \textit{Journal of Medical Internet Research}, v. 21, n. 10, p. e13263, 2019.
+
+\bibitem[Mello et al.(2024)]{mello2024}
+MELLO, L. M. B. D. et al. Condições de trabalho dos agentes comunitários de saúde em um contexto de saúde digital: velhos e novos desafios. \textit{Interface -- Comunicação, Saúde, Educação}, v. 28, p. e230548, 2024.
+
+\bibitem[Santos et al.(2023)]{santos2023}
+SANTOS, R. C. et al. O uso de tecnologias digitais nas práticas de trabalhadores comunitários de saúde: uma revisão internacional de escopo. \textit{Trabalho, Educação e Saúde}, v. 21, p. e02146220, 2023.
+
+\bibitem[Stephani et al.(2016)]{stephani2016}
+STEPHANI, V.; OPOKU, D.; QUENTIN, W. A systematic review of randomized controlled trials of mHealth interventions against non-communicable diseases in developing countries. \textit{BMC Public Health}, v. 16, n. 1, p. 572, 2016.
+
+\bibitem[WHO(2020)]{who2020}
+WORLD HEALTH ORGANIZATION. \textit{Global strategy on digital health 2020--2025}. Geneva: WHO, 2020.
+
+\end{thebibliography}
+
+\end{document}
